@@ -151,6 +151,51 @@ function renewKey() {
   console.log('合言葉を作り直しました。公開URLを開いて、もう一度つないでください。');
 }
 
+/**
+ * エディタから実行：ドライブの「レシピ帳」フォルダに置いた「レシピ取り込み….json」をまとめて入れる。
+ * 中身は [{ rec: レシピ, photo: 'data:image/…' または '', photoUrl: '' }, …]（tools/paprika-convert.js が作る）。
+ * すでに同じIDの行があるものは飛ばすので、途中で止まっても、もう一度実行すれば続きから入る。
+ * 全部入ったら、JSONファイルは「削除」フォルダへ移す。
+ */
+function importRecipesFromDrive() {
+  ensureSetup_();
+  const folder = DriveApp.getFolderById(PROPS.getProperty('FOLDER_ID'));
+  let file = null;
+  const it = folder.getFiles();
+  while (it.hasNext()) {
+    const f = it.next();
+    if (/^レシピ取り込み.*\.json$/.test(f.getName()) && (!file || f.getLastUpdated() > file.getLastUpdated())) file = f;
+  }
+  if (!file) throw new Error('ドライブの「レシピ帳」フォルダに「レシピ取り込み….json」が見つかりません');
+  const list = JSON.parse(file.getBlob().getDataAsString('UTF-8'));
+  const started = Date.now();
+  let added = 0, skipped = 0, failed = 0;
+  for (const o of list) {
+    if (Date.now() - started > 5 * 60 * 1000) break; // 6分の時間制限の手前で止める
+    const rec = o && o.rec;
+    if (!rec || !rec.id) { failed++; continue; }
+    if (findRow_(sheet_(), rec.id) > 0) { skipped++; continue; }
+    try {
+      // 写真：元ページの大きい写真を先に試し、取れなければファイルに入っている写真
+      let pid = '';
+      if (o.photoUrl) pid = savePhotoFromUrl_(rec.id, o.photoUrl) || '';
+      if (!pid && o.photo) pid = savePhotoFromDataUrl_(rec.id, o.photo);
+      withLock_(() => saveRecipe_(Object.assign({}, rec, { photoId: pid }), '', ''));
+      added++;
+    } catch (err) {
+      failed++;
+      console.log('入れられなかった: ' + rec.title + '（' + err.message + '）');
+    }
+  }
+  const rest = list.length - added - skipped - failed;
+  console.log('入れた: ' + added + '件 / すでにあった: ' + skipped + '件 / 失敗: ' + failed + '件 / 残り: ' + rest + '件');
+  if (rest > 0) console.log('時間切れで止めました。もう一度「実行」を押すと続きから入ります。');
+  else if (!failed) {
+    file.moveTo(DriveApp.getFolderById(PROPS.getProperty('TRASH_FOLDER_ID')));
+    console.log('全部入りました。取り込みファイルは「削除」フォルダへ移しました。iPhoneのアプリを開き直すと出てきます。');
+  }
+}
+
 /* ================= シート ================= */
 
 function sheet_() {

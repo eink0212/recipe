@@ -129,8 +129,7 @@ function parseRecipePage_(html, url) {
   if (recipe) {
     draft.title = decodeEntities_(recipe.name);
     const y = Array.isArray(recipe.recipeYield) ? recipe.recipeYield.join(' ') : String(recipe.recipeYield || '');
-    const ym = y.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).match(/(\d+)/);
-    draft.servings = ym ? +ym[1] : 0;
+    draft.servings = servingsFrom_(y);
     draft.time = isoDuration_(recipe.totalTime) || isoDuration_(recipe.cookTime) || '';
     draft.ingredients = (recipe.recipeIngredient || recipe.ingredients || []).map(decodeEntities_).filter(Boolean);
     draft.steps = flattenSteps_(recipe.recipeInstructions);
@@ -148,6 +147,13 @@ function parseRecipePage_(html, url) {
   if (!draft.ingredients.length && !draft.steps.length) draft.rawText = metaContent_(html, 'og:description') || metaContent_(html, 'description');
   draft.title = draft.title.replace(/\s*[|｜]\s*[^|｜]*$/, '').trim();
   return draft;
+}
+
+// 「2人分」「3〜4人前」「2 servings」「4」→ 人数。「15cmスクエア型1台分」のように人数でないものは 0（＝わからない）
+function servingsFrom_(text) {
+  const s = String(text || '').replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+  const m = s.match(/(\d+)\s*(?:[〜~～-]\s*\d+\s*)?(?:人|名|serving)/i) || s.match(/^\s*(\d+)\s*$/);
+  return m ? +m[1] : 0;
 }
 
 function cookpadPhoto_(html) {
@@ -173,5 +179,5 @@ function siteName_(url) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { parseRecipePage_, youtubeId_, youtubeDescription_, isoDuration_, siteName_ };
+  module.exports = { parseRecipePage_, youtubeId_, youtubeDescription_, isoDuration_, siteName_, servingsFrom_ };
 }
