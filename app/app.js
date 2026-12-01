@@ -27,6 +27,8 @@ const ic = {
   plate: svg('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.5"/>'),
   next: svg('<path d="M9 6l6 6-6 6"/>'),
   paste: svg('<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4h6v3H9z"/>'),
+  up: svg('<path d="M6 15l6-6 6 6"/>'),
+  down: svg('<path d="M6 9l6 6 6-6"/>'),
 };
 const CATS = ['主菜','副菜','汁物','ご飯・麺','前菜','デザート','その他'];
 const isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
@@ -606,7 +608,10 @@ function viewAdd(edit){
     <label class="fld"><span>タグ（「、」で区切る）</span><input type="text" id="fTags" placeholder="例：定番、作り置き"></label>
     <label class="fld"><span>元のURL</span><input type="url" id="fUrl" inputmode="url" placeholder="https://…" autocomplete="off"></label>
     <label class="fld"><span>材料（1行に1つ。「材料名　分量」）</span><textarea id="fIng" rows="8" placeholder="鶏もも肉　1枚&#10;醤油　大さじ2"></textarea></label>
-    <label class="fld"><span>作り方（1行に1手順）</span><textarea id="fSteps" rows="8" placeholder="皮目から中火で5分焼く"></textarea></label>
+    <div class="fld"><span>作り方</span>
+      <ol class="st-list" id="fSteps"></ol>
+      <button type="button" class="btn st-add" data-st="add">${ic.plus}手順を追加</button>
+    </div>
     ${edit ? `<button class="danger" id="fDel">このレシピを消す</button>` : ''}
   </section>`;
 }
@@ -627,7 +632,73 @@ function fillForm(o){
   $('#fTags').value = (o.tags || []).join('、');
   $('#fUrl').value = (o.src && o.src.url) || '';
   $('#fIng').value = (o.ing || []).map(x => x.amt ? `${x.name}　${x.amt}` : x.name).join('\n');
-  $('#fSteps').value = (o.steps || []).join('\n');
+  setSteps(o.steps || []);
+}
+
+/* 作り方：1手順＝1つの箱。改行を入れると、箱から出たときに別の手順に分かれる */
+const stepRowHTML = text => `<li class="st">
+  <span class="st-n" aria-hidden="true"></span>
+  <textarea class="st-tx" rows="2" aria-label="手順" placeholder="例：皮目から中火で5分焼く">${esc(text)}</textarea>
+  <span class="st-ops">
+    <button type="button" class="st-b" data-st="up" aria-label="ひとつ上へ">${ic.up}</button>
+    <button type="button" class="st-b" data-st="down" aria-label="ひとつ下へ">${ic.down}</button>
+    <button type="button" class="st-b del" data-st="del" aria-label="この手順を消す">${ic.close}</button>
+  </span>
+</li>`;
+function growStep(t){ t.style.height = 'auto'; if (t.scrollHeight) t.style.height = (t.scrollHeight + 2) + 'px'; }
+function renumberSteps(){
+  const rows = [...document.querySelectorAll('#fSteps .st')];
+  rows.forEach((li, i) => {
+    li.querySelector('.st-n').textContent = i + 1;
+    li.querySelector('[data-st="up"]').disabled = i === 0;
+    li.querySelector('[data-st="down"]').disabled = i === rows.length - 1;
+    li.querySelector('.st-tx').setAttribute('aria-label', `手順${i + 1}`);
+  });
+}
+function setSteps(list){
+  const ol = $('#fSteps'); if (!ol) return;
+  ol.innerHTML = (list.length ? list : ['']).map(stepRowHTML).join('');
+  renumberSteps();
+  ol.querySelectorAll('.st-tx').forEach(growStep);
+}
+function getSteps(){
+  return [...document.querySelectorAll('#fSteps .st-tx')].flatMap(t => t.value.split('\n')).map(s => s.trim()).filter(Boolean);
+}
+function stepAction(btn){
+  const op = btn.dataset.st;
+  if (op === 'add'){
+    $('#fSteps').insertAdjacentHTML('beforeend', stepRowHTML(''));
+    renumberSteps();
+    const t = $('#fSteps .st:last-child .st-tx'); growStep(t); t.focus();
+    t.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    return;
+  }
+  const li = btn.closest('.st'); if (!li) return;
+  if (op === 'up' && li.previousElementSibling) li.parentNode.insertBefore(li, li.previousElementSibling);
+  else if (op === 'down' && li.nextElementSibling) li.parentNode.insertBefore(li.nextElementSibling, li);
+  else if (op === 'del'){
+    const t = li.querySelector('.st-tx');
+    // 文字が入っている手順は、押し間違いを防ぐため2回押しで消す
+    if (t.value.trim() && !btn.classList.contains('armed')){
+      btn.classList.add('armed'); btn.setAttribute('aria-label', 'もう一度押すと消します');
+      setTimeout(() => { btn.classList.remove('armed'); btn.setAttribute('aria-label', 'この手順を消す'); }, 2500);
+      toast('もう一度押すと、この手順を消します');
+      return;
+    }
+    if (li.parentNode.children.length === 1){ t.value = ''; growStep(t); return; }
+    li.remove();
+  }
+  renumberSteps();
+  if (op !== 'del') btn.focus();
+}
+function splitStepBox(t){
+  const parts = t.value.split('\n').map(s => s.trim()).filter(Boolean);
+  if (parts.length < 2) return;
+  const li = t.closest('.st');
+  t.value = parts[0]; growStep(t);
+  li.insertAdjacentHTML('afterend', parts.slice(1).map(stepRowHTML).join(''));
+  renumberSteps();
+  document.querySelectorAll('#fSteps .st-tx').forEach(growStep);
 }
 function showMsg(text){ const el = $('#impMsg'); if (el) el.innerHTML = text ? `<p class="msg">${esc(text)}</p>` : ''; }
 
@@ -648,8 +719,8 @@ function applyDraft(d){
   form.src = src; form.photoBlob = null; form.keepPid = '';
   form.photoRemote = d.image || null; setPhotoPreview(form.photoRemote);
   if (!ing.length && !steps.length){
-    if (d.rawText) $('#fSteps').value = d.rawText;
-    showMsg('材料と作り方を見つけられませんでした。説明文を「作り方」に入れたので、手で分けてください。');
+    if (d.rawText) setSteps(d.rawText.split('\n').map(s => s.trim()).filter(Boolean));
+    showMsg('材料と作り方を見つけられませんでした。説明文を1行ずつ「作り方」に入れたので、いらない行を消して材料に移してください。');
   } else {
     showMsg(`読み込みました：材料${ing.length}個・手順${steps.length}つ。確認して「保存する」を押してください。`);
   }
@@ -670,7 +741,7 @@ async function saveForm(){
     tags: $('#fTags').value.split(/[、,，]/).map(s => s.trim()).filter(Boolean),
     wine: $('#fWine').checked, fav: old ? !!old.fav : false, src,
     ing: $('#fIng').value.split('\n').map(l => l.trim()).filter(Boolean).map(splitIng).filter(Boolean),
-    steps: $('#fSteps').value.split('\n').map(l => l.trim()).filter(Boolean),
+    steps: getSteps(),
     photoId: form.keepPid || '', created: old ? old.created : '', updated: nowStr(),
   };
   const extra = {};
@@ -794,7 +865,7 @@ function render(keepScroll){
       fillForm(er); form.src = er.src; form.keepPid = er.photoId || ''; form.photoRemote = er._remote || null;
       if (er._remote) setPhotoPreview(er._remote);
       else if (er.photoId) photoURL(er.photoId).then(u => { if (u && !form.photoBlob) setPhotoPreview(u); });
-    }
+    } else setSteps([]);
   }
   else { state.view = 'list'; app.innerHTML = viewList(); setBar(barList()); }
   window.scrollTo(0, keepScroll ? y : 0);
@@ -933,6 +1004,7 @@ document.addEventListener('click', async e => {
   else if ('cancel' in d){ const back = state.editId ? 'detail' : 'list'; state.editId = null; resetForm(); go(back); }
   else if ('save' in d){ t.disabled = true; try { await saveForm(); } finally { t.disabled = false; } }
   else if (d.paste){ pasteInto(d.paste); }
+  else if (d.st){ stepAction(t); }
   else if (d.tab){
     state.tab = d.tab;
     document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === d.tab));
@@ -1014,6 +1086,11 @@ document.addEventListener('change', async e => {
 });
 document.addEventListener('input', e => {
   if (e.target.id === 'q'){ state.q = e.target.value; const l = $('#list'); l.innerHTML = listItemsHTML(); hydratePhotos(l); }
+  if (e.target.classList.contains('st-tx')) growStep(e.target);
+});
+// 手順の箱に改行や複数行の貼り付けがあったら、箱から出たときに別々の手順に分ける
+document.addEventListener('focusout', e => {
+  if (e.target.classList && e.target.classList.contains('st-tx')) splitStepBox(e.target);
 });
 document.addEventListener('keydown', e => {
   if (state.view !== 'cook' || e.target.closest('input, textarea, select')) return;
