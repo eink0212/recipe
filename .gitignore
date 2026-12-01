@@ -1,0 +1,5 @@
+# claspの設定（Googleのプロジェクト番号）は公開しない
+.clasp.json
+.clasprc.json
+# 退避場所
+削除フォルダ/

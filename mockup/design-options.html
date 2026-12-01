@@ -1,0 +1,379 @@
+<title>レシピ帳デザイン3案</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@500;600;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap">
+<style>
+/* Layout: quiet page chrome; each option = a sideways-scrolling row of two phone frames (list + recipe) */
+:root{
+  --bg:#F1F1EF; --fg:#1A1A1A; --muted:#66655F; --line:#D9D8D3; --card:#FFFFFF; --accent:#1A1A1A; --on-accent:#FFFFFF;
+  --f-ui:"Noto Sans JP",-apple-system,"Hiragino Sans",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#131313;--fg:#ECECE9;--muted:#A2A19C;--line:#2C2C2A;--card:#1E1E1D;--accent:#ECECE9;--on-accent:#131313;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#131313;--fg:#ECECE9;--muted:#A2A19C;--line:#2C2C2A;--card:#1E1E1D;--accent:#ECECE9;--on-accent:#131313;color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-ui);line-height:1.6}
+.page{max-width:1080px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 60px}
+.intro h1{font-size:1.5rem;margin:0 0 6px;font-weight:900;text-wrap:balance}
+.intro p{margin:0;color:var(--muted);font-size:.92rem;max-width:42em}
+.upl{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.upl label{position:relative;display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:var(--on-accent);font-weight:700;font-size:.92rem;border-radius:999px;padding:11px 18px;cursor:pointer}
+.upl label:focus-within{outline:3px solid var(--muted);outline-offset:2px}
+.upl input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.upl span{font-size:.82rem;color:var(--muted)}
+.opt{margin-top:40px}
+.opt-h{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.opt-h .k{font-size:1.6rem;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.opt-h h2{margin:0;font-size:1.2rem;font-weight:700}
+.opt p.d{margin:6px 0 14px;color:var(--muted);font-size:.9rem;max-width:44em}
+.row{display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 14px;min-width:0}
+.shot{flex:none;scroll-snap-align:start;display:grid;gap:8px;justify-items:center;margin:0}
+.shot figcaption{font-size:.78rem;color:var(--muted);font-weight:500}
+.phone{width:300px;height:620px;border-radius:40px;overflow:hidden;position:relative;border:8px solid #0D0D0D;box-shadow:0 12px 32px rgba(0,0,0,.18)}
+.scr{position:absolute;inset:0;overflow:hidden;display:flex;flex-direction:column}
+.body{flex:1;overflow:hidden;padding:44px 16px 0;position:relative}
+.ask{margin-top:44px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.ask h2{margin:0 0 6px;font-size:1.05rem}
+.ask p{margin:0;color:var(--muted);font-size:.9rem}
+
+/* soft "out of focus" stand-ins for food photos */
+.photo{background-size:cover;background-position:center;position:relative}
+.ph0{background:radial-gradient(34% 30% at 46% 56%,#7E3810,transparent 72%),radial-gradient(26% 22% at 60% 44%,#C9853B,transparent 70%),radial-gradient(22% 16% at 36% 40%,#5E7A3A,transparent 70%),radial-gradient(58% 52% at 50% 52%,#EFE8DE,transparent 76%),linear-gradient(160deg,#9C8D7C,#5E5247)}
+.ph1{background:radial-gradient(30% 26% at 42% 52%,#B04A5E,transparent 72%),radial-gradient(24% 20% at 60% 58%,#E4A0A6,transparent 70%),radial-gradient(22% 18% at 54% 36%,#6C8C44,transparent 70%),radial-gradient(58% 52% at 50% 52%,#F3EEE8,transparent 76%),linear-gradient(160deg,#B8AFA4,#6F675E)}
+.ph2{background:radial-gradient(36% 30% at 50% 54%,#4A1218,transparent 72%),radial-gradient(22% 18% at 40% 44%,#8E3A2A,transparent 70%),radial-gradient(18% 14% at 62% 46%,#D08A44,transparent 70%),radial-gradient(58% 52% at 50% 52%,#E9E2D8,transparent 76%),linear-gradient(160deg,#5A4A40,#2B221D)}
+.ph3{background:radial-gradient(30% 26% at 50% 54%,#E3B25E,transparent 72%),radial-gradient(18% 14% at 50% 46%,#7A4512,transparent 70%),radial-gradient(56% 50% at 50% 52%,#F6F1E8,transparent 76%),linear-gradient(160deg,#C9BBA6,#8D7E69)}
+.photo.has-img{background-size:cover!important;background-position:center!important}
+
+/* ===== A-1 上品・雑誌風 ===== */
+.E{background:#FFFFFF;color:#171717;font-family:"Noto Sans JP",sans-serif}
+.E .min{font-family:"Shippori Mincho B1",serif}
+.E .eyebrow{font-size:9px;letter-spacing:.32em;color:#A3242F;font-weight:700}
+.E .h1{font-size:30px;font-weight:800;margin:2px 0 12px;letter-spacing:.04em}
+.E .search{border-bottom:1px solid #171717;padding:6px 0;font-size:12px;color:#9A968F;display:flex;justify-content:space-between}
+.E .tabs{display:flex;gap:16px;margin:12px 0 14px;font-size:11.5px;color:#9A968F}
+.E .tabs .on{color:#171717;font-weight:700}
+.E .feat .photo{aspect-ratio:16/10}
+.E .feat b{display:block;font-size:17px;font-weight:800;margin-top:8px;line-height:1.4}
+.E .feat small,.E .it small{font-size:10px;color:#8A867F;letter-spacing:.08em}
+.E .it{display:grid;grid-template-columns:1fr 64px;gap:12px;align-items:center;border-top:1px solid #ECE9E4;padding:11px 0;margin-top:2px}
+.E .it .photo{height:64px}
+.E .it b{display:block;font-size:13.5px;font-weight:600;line-height:1.4}
+.E .hero{height:220px;margin:-44px -16px 0}
+.E .t{font-size:23px;font-weight:800;line-height:1.35;margin:16px 0 4px;letter-spacing:.03em}
+.E .meta{font-size:10px;color:#8A867F;letter-spacing:.12em}
+.E .lbl{display:flex;justify-content:space-between;align-items:center;margin:18px 0 6px;padding-bottom:8px;border-bottom:1px solid #171717}
+.E .lbl b{font-size:10px;letter-spacing:.3em;font-weight:700}
+.E .pm{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700}
+.E .pm i{width:24px;height:24px;border-radius:50%;border:1px solid #CFCAC2;display:grid;place-items:center;font-style:normal;font-weight:400;color:#555}
+.E .ing{display:grid;grid-template-columns:14px 1fr auto;gap:10px;align-items:center;font-size:13px;padding:7px 0;border-bottom:1px solid #F0EDE8}
+.E .ing .c{width:14px;height:14px;border:1px solid #BDB8B0;border-radius:3px}
+.E .ing.done{color:#B5B0A8}
+.E .ing.done .c{background:#A3242F;border-color:#A3242F}
+.E .ing span:last-child{font-variant-numeric:tabular-nums}
+.E .step{display:grid;grid-template-columns:22px 1fr;gap:8px;font-size:12.5px;line-height:1.75;margin-top:10px}
+.E .step .n{font-family:"Shippori Mincho B1",serif;font-size:20px;font-weight:800;color:#A3242F;line-height:1.2}
+.E .tm{color:#A3242F;font-weight:700;border-bottom:1.5px solid #A3242F}
+.E .bar{display:flex;gap:10px;align-items:center;padding:10px 16px 24px;background:#fff;border-top:1px solid #ECE9E4}
+.E .bar .b{width:44px;height:44px;border-radius:50%;border:1px solid #CFCAC2;display:grid;place-items:center;font-size:15px}
+.E .bar .p{flex:1;height:44px;border-radius:22px;background:#171717;color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700;letter-spacing:.1em}
+
+/* ===== A-2 iPhoneアプリ風 ===== */
+.I{background:#F2F2F7;color:#000;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
+.I .h1{font-size:30px;font-weight:900;letter-spacing:-.01em;margin:4px 0 10px}
+.I .search{background:#E4E4EA;border-radius:10px;padding:8px 10px;font-size:12px;color:#8E8E93}
+.I .seg{display:flex;background:#E4E4EA;border-radius:9px;padding:2px;margin:12px 0;font-size:11px;font-weight:600}
+.I .seg span{flex:1;text-align:center;padding:5px 0;border-radius:7px;color:#3C3C43}
+.I .seg .on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.I .sh{font-size:15px;font-weight:800;margin:4px 0 8px}
+.I .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.I .tile{background:#fff;border-radius:16px;overflow:hidden}
+.I .tile .photo{aspect-ratio:4/3}
+.I .tile div.tx{padding:7px 10px 9px}
+.I .tile b{display:block;font-size:12px;line-height:1.35}
+.I .tile small{font-size:10px;color:#8E8E93}
+.I .hero{height:250px;margin:-44px -16px 0}
+.I .sheet{background:#F2F2F7;border-radius:22px 22px 0 0;margin:-24px -16px 0;padding:16px 16px 0;position:relative}
+.I .t{font-size:22px;font-weight:900;line-height:1.3}
+.I .meta{font-size:11px;color:#8E8E93;margin-top:2px}
+.I .grp{background:#fff;border-radius:14px;margin-top:12px;overflow:hidden}
+.I .srow{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;font-size:13px;font-weight:700}
+.I .pm{display:flex;align-items:center;background:#F2F2F7;border-radius:9px;font-size:13px}
+.I .pm i{width:32px;height:28px;display:grid;place-items:center;font-style:normal;color:#FF6A1F;font-weight:700}
+.I .pm span{min-width:44px;text-align:center}
+.I .ing{display:grid;grid-template-columns:18px 1fr auto;gap:10px;align-items:center;font-size:13px;padding:8px 12px;border-top:.5px solid #E5E5EA}
+.I .ing .c{width:18px;height:18px;border-radius:50%;border:1.5px solid #C7C7CC}
+.I .ing.done{color:#AEAEB2}
+.I .ing.done .c{background:#FF6A1F;border-color:#FF6A1F}
+.I .ing span:last-child{color:#3C3C43;font-variant-numeric:tabular-nums}
+.I .ing.done span:last-child{color:#AEAEB2}
+.I .step{font-size:12.5px;line-height:1.7;padding:9px 12px;display:grid;grid-template-columns:20px 1fr;gap:8px}
+.I .step .n{width:20px;height:20px;border-radius:50%;background:#FF6A1F;color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;margin-top:2px}
+.I .tm{background:#FFEBDD;color:#E2560E;border-radius:6px;padding:0 5px;font-weight:700}
+.I .bar{display:flex;gap:10px;align-items:center;padding:10px 16px 24px;background:rgba(249,249,251,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:.5px solid #D1D1D6;position:absolute;left:0;right:0;bottom:0}
+.I .bar .b{width:44px;height:44px;border-radius:50%;background:#E4E4EA;display:grid;place-items:center;font-size:16px;color:#FF6A1F;font-weight:700}
+.I .bar .p{flex:1;height:44px;border-radius:22px;background:#FF6A1F;color:#fff;display:grid;place-items:center;font-size:13px;font-weight:800}
+
+/* ===== A-3 写真全面 ===== */
+.P{background:#0F0F0F;color:#fff;font-family:"Noto Sans JP",sans-serif}
+.P .body{padding:44px 12px 0}
+.P .top{display:flex;justify-content:space-between;align-items:center;margin:4px 4px 10px}
+.P .h1{font-size:24px;font-weight:900;letter-spacing:.02em}
+.P .srch{width:34px;height:34px;border-radius:50%;background:#242424;display:grid;place-items:center;font-size:13px;color:#bbb}
+.P .chips{display:flex;gap:6px;margin:0 4px 12px;font-size:11px;font-weight:700}
+.P .chips span{padding:5px 11px;border-radius:999px;background:#1F1F1F;color:#9B9B9B}
+.P .chips .on{background:#fff;color:#0F0F0F}
+.P .card{position:relative;border-radius:20px;overflow:hidden;margin-bottom:10px}
+.P .card .photo{height:170px}
+.P .card.s .photo{height:120px}
+.P .ov{position:absolute;inset:auto 0 0 0;padding:30px 14px 12px;background:linear-gradient(transparent,rgba(0,0,0,.72))}
+.P .ov b{display:block;font-size:16px;font-weight:900;line-height:1.35}
+.P .ov small{font-size:10px;color:rgba(255,255,255,.75)}
+.P .tag{position:absolute;top:10px;left:10px;font-size:9px;font-weight:700;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.22);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.P .hero{height:300px;margin:-44px -12px 0;position:relative}
+.P .hero .ov{padding:60px 16px 16px}
+.P .hero .ov b{font-size:24px}
+.P .panel{background:#FAFAF7;color:#141414;border-radius:24px 24px 0 0;margin:-14px -12px 0;padding:16px 16px 0;position:relative}
+.P .srow{display:flex;justify-content:space-between;align-items:center}
+.P .srow b{font-size:14px;font-weight:900}
+.P .pm{display:flex;align-items:center;gap:0;background:#EDEDE8;border-radius:999px;font-size:13px;font-weight:800}
+.P .pm i{width:32px;height:30px;display:grid;place-items:center;font-style:normal}
+.P .pm span{min-width:42px;text-align:center}
+.P .ing{display:grid;grid-template-columns:18px 1fr auto;gap:10px;align-items:center;font-size:13px;padding:8px 0;border-bottom:1px solid #ECECE6}
+.P .ing .c{width:18px;height:18px;border-radius:6px;border:1.5px solid #CFCFC8}
+.P .ing.done{color:#B3B3AC}
+.P .ing.done .c{background:#141414;border-color:#141414}
+.P .ing span:last-child{font-weight:700;font-variant-numeric:tabular-nums}
+.P .step{font-size:12.5px;line-height:1.7;margin-top:10px;display:grid;grid-template-columns:20px 1fr;gap:6px}
+.P .step .n{font-weight:900;font-size:14px}
+.P .tm{background:#141414;color:#fff;border-radius:6px;padding:0 6px;font-weight:700}
+.P .bar{position:absolute;left:12px;right:12px;bottom:18px;display:flex;gap:8px;align-items:center;padding:6px;border-radius:30px;background:#141414;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.P .bar .b{width:42px;height:42px;border-radius:50%;background:#2A2A2A;color:#fff;display:grid;place-items:center;font-size:15px}
+.P .bar .p{flex:1;height:42px;border-radius:21px;background:#fff;color:#141414;display:grid;place-items:center;font-size:13px;font-weight:900}
+.P.light{background:#FAFAF7;color:#141414}
+.P.light .srch{background:#ECECE6;color:#666}
+.P.light .chips span{background:#ECECE6;color:#666}
+.P.light .chips .on{background:#141414;color:#fff}
+
+/* ===== A-4 いいとこどり（A-2の形 × A-1の文字と色） ===== */
+.M{background:#F4F2EE;color:#171717;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
+.M .min{font-family:"Shippori Mincho B1",serif}
+.M .eyebrow{font-size:9px;letter-spacing:.32em;color:#A3242F;font-weight:700}
+.M .h1{font-size:29px;font-weight:800;margin:0 0 10px;letter-spacing:.04em}
+.M .search{background:#E7E4DE;border-radius:10px;padding:8px 10px;font-size:12px;color:#8F8A82}
+.M .seg{display:flex;background:#E7E4DE;border-radius:9px;padding:2px;margin:12px 0;font-size:11px;font-weight:600}
+.M .seg span{flex:1;text-align:center;padding:5px 0;border-radius:7px;color:#55514B}
+.M .seg .on{background:#fff;color:#171717;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.M .sh{font-size:15px;font-weight:800;margin:4px 0 8px;letter-spacing:.05em}
+.M .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.M .tile{background:#fff;border-radius:14px;overflow:hidden}
+.M .tile .photo{aspect-ratio:4/3}
+.M .tile div.tx{padding:7px 10px 9px}
+.M .tile b{display:block;font-size:12.5px;font-weight:600;line-height:1.4}
+.M .tile small{font-size:10px;color:#8F8A82}
+.M .hero{height:240px;margin:-44px -16px 0}
+.M .sheet{background:#F4F2EE;border-radius:22px 22px 0 0;margin:-24px -16px 0;padding:16px 16px 0;position:relative}
+.M .t{font-size:22px;font-weight:800;line-height:1.35;letter-spacing:.03em}
+.M .meta{font-size:10px;color:#8F8A82;letter-spacing:.1em;margin-top:2px}
+.M .grp{background:#fff;border-radius:14px;margin-top:12px;overflow:hidden}
+.M .srow{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;font-size:13px;font-weight:700}
+.M .pm{display:flex;align-items:center;background:#F4F2EE;border-radius:9px;font-size:13px}
+.M .pm i{width:32px;height:28px;display:grid;place-items:center;font-style:normal;color:#A3242F;font-weight:700}
+.M .pm span{min-width:44px;text-align:center}
+.M .ing{display:grid;grid-template-columns:18px 1fr auto;gap:10px;align-items:center;font-size:13px;padding:8px 12px;border-top:1px solid #F0EDE8}
+.M .ing .c{width:18px;height:18px;border-radius:50%;border:1.5px solid #CFCAC2}
+.M .ing.done{color:#B5B0A8}
+.M .ing.done .c{background:#A3242F;border-color:#A3242F}
+.M .ing span:last-child{font-variant-numeric:tabular-nums}
+.M .step{font-size:12.5px;line-height:1.75;padding:9px 12px;display:grid;grid-template-columns:20px 1fr;gap:8px}
+.M .step .n{font-family:"Shippori Mincho B1",serif;font-size:19px;font-weight:800;color:#A3242F;line-height:1.2}
+.M .tm{background:#F7E4E6;color:#A3242F;border-radius:6px;padding:0 5px;font-weight:700}
+.M .bar{display:flex;gap:10px;align-items:center;padding:10px 16px 24px;background:rgba(250,249,246,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid #E2DED7;position:absolute;left:0;right:0;bottom:0}
+.M .bar .b{width:44px;height:44px;border-radius:50%;background:#E7E4DE;display:grid;place-items:center;font-size:15px;font-weight:700}
+.M .bar .p{flex:1;height:44px;border-radius:22px;background:#171717;color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700;letter-spacing:.08em}
+.opt.new .opt-h .k{color:#A3242F}
+/* A-4: one typeface for everything, switchable */
+.opt.new[data-font="sans"] .M,.opt.new[data-font="sans"] .M *{font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
+.opt.new[data-font="sans"] .M .t,.opt.new[data-font="sans"] .M .h1{font-weight:800;letter-spacing:.01em}
+.opt.new[data-font="sans"] .M .tile b{font-weight:700}
+.opt.new[data-font="sans"] .M .step .n{font-size:16px;font-weight:800}
+.opt.new[data-font="serif"] .M,.opt.new[data-font="serif"] .M *{font-family:"Shippori Mincho B1",serif}
+.opt.new[data-font="serif"] .M .ing,.opt.new[data-font="serif"] .M .step,.opt.new[data-font="serif"] .M .srow{font-weight:500}
+.fsw{display:inline-flex;background:var(--line);border-radius:999px;padding:3px;gap:3px;margin:0 0 14px}
+.fsw button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:.88rem;font-weight:700;padding:8px 16px;border-radius:999px;cursor:pointer}
+.fsw button[aria-pressed="true"]{background:var(--card);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.fsw button:focus-visible{outline:3px solid var(--muted);outline-offset:2px}
+</style>
+
+<div class="page">
+  <header class="intro">
+    <h1>Aの方向で3パターン</h1>
+    <p>どれも白と黒が基本ですが、仕上げ方を変えています。写真の部分はぼかしたダミーです。下のボタンから手持ちの料理写真を選ぶと、全部の画面にその写真が入るので、本番に近い見た目で比べられます。</p>
+    <div class="upl"><label for="pick">自分の写真で試す<input type="file" id="pick" accept="image/*" multiple></label><span id="pickMsg">3〜4枚選ぶのがおすすめです（この端末の中だけで使い、どこにも送りません）</span></div>
+  </header>
+
+  <!-- A-4 -->
+  <section class="opt new" id="a4" data-font="sans">
+    <div class="opt-h"><span class="k">A-4</span><h2>いいとこどり（文字を1種類に統一）</h2></div>
+    <p class="d">画面の形はA-2（白い角丸のまとまり、丸いチェック、大きなボタン）、差し色はA-1の深い赤。文字は画面全体で1種類だけにしました。下のボタンで、ゴシック体と明朝体を切り替えて比べられます。</p>
+    <div class="fsw" role="group" aria-label="文字の種類"><button type="button" data-f="sans" aria-pressed="true">ゴシックで統一</button><button type="button" data-f="serif" aria-pressed="false">明朝で統一</button></div>
+    <div class="row">
+      <figure class="shot"><div class="phone"><div class="scr M"><div class="body">
+        <div class="eyebrow">EIN'S KITCHEN</div>
+        <div class="h1 min">レシピ帳</div>
+        <div class="search">⌕ 料理名・材料で探す</div>
+        <div class="seg"><span class="on">すべて</span><span>お気に入り</span><span>ワイン会</span></div>
+        <div class="sh min">主菜</div>
+        <div class="grid">
+          <div class="tile"><div class="photo ph0" data-i="0"></div><div class="tx"><b class="min">鶏もも肉の照り焼き</b><small>20分</small></div></div>
+          <div class="tile"><div class="photo ph2" data-i="2"></div><div class="tx"><b class="min">牛すじの赤ワイン煮込み</b><small>2時間</small></div></div>
+        </div>
+        <div class="sh min" style="margin-top:14px">前菜</div>
+        <div class="grid">
+          <div class="tile"><div class="photo ph1" data-i="1"></div><div class="tx"><b class="min">生ハムといちじくのマリネ</b><small>10分</small></div></div>
+          <div class="tile"><div class="photo ph3" data-i="3"></div><div class="tx"><b class="min">なめらか焼きプリン</b><small>50分</small></div></div>
+        </div>
+      </div><div class="bar"><div class="b">Aa</div><div class="p">＋ レシピを追加</div></div></div></div><figcaption>一覧</figcaption></figure>
+      <figure class="shot"><div class="phone"><div class="scr M"><div class="body">
+        <div class="hero photo ph0" data-i="0"></div>
+        <div class="sheet">
+          <div class="t min">鶏もも肉の照り焼き</div>
+          <div class="meta">主菜 — 20分 — YouTube</div>
+          <div class="grp">
+            <div class="srow"><span>材料</span><div class="pm"><i>－</i><span>3人分</span><i>＋</i></div></div>
+            <div class="ing done"><span class="c"></span><span>鶏もも肉</span><span>1と1/2枚</span></div>
+            <div class="ing"><span class="c"></span><span>醤油</span><span>大さじ3</span></div>
+            <div class="ing"><span class="c"></span><span>みりん</span><span>大さじ3</span></div>
+          </div>
+          <div class="grp"><div class="step"><span class="n">1</span><span>皮目を下にして中火で<span class="tm">5分</span>焼く。</span></div></div>
+        </div>
+      </div><div class="bar"><div class="b">‹</div><div class="p">料理をはじめる</div></div></div></div><figcaption>レシピ</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- A-1 -->
+  <section class="opt">
+    <div class="opt-h"><span class="k">A-1</span><h2>上品・雑誌風</h2></div>
+    <p class="d">見出しを明朝体にして、細い線で区切る料理雑誌のような仕上げ。色は深い赤をほんの少しだけ。ワイン会の料理にも合う、落ち着いた大人っぽさ。</p>
+    <div class="row">
+      <figure class="shot"><div class="phone"><div class="scr E"><div class="body">
+        <div class="eyebrow">EIN'S KITCHEN</div>
+        <div class="h1 min">レシピ帳</div>
+        <div class="search"><span>料理名・材料で探す</span><span>⌕</span></div>
+        <div class="tabs"><span class="on">すべて</span><span>お気に入り</span><span>ワイン会</span><span>主菜</span><span>前菜</span></div>
+        <div class="feat"><div class="photo ph0" data-i="0"></div><b class="min">鶏もも肉の照り焼き</b><small>主菜 — 20分 — YouTube</small></div>
+        <div class="it"><div><b class="min">生ハムといちじくのマリネ</b><small>前菜 — 10分 — ワイン会</small></div><div class="photo ph1" data-i="1"></div></div>
+        <div class="it"><div><b class="min">牛すじの赤ワイン煮込み</b><small>主菜 — 2時間 — ワイン会</small></div><div class="photo ph2" data-i="2"></div></div>
+        <div class="it"><div><b class="min">なめらか焼きプリン</b><small>デザート — 50分</small></div><div class="photo ph3" data-i="3"></div></div>
+      </div><div class="bar"><div class="b">Aa</div><div class="p">＋ レシピを追加</div></div></div></div><figcaption>一覧</figcaption></figure>
+      <figure class="shot"><div class="phone"><div class="scr E"><div class="body">
+        <div class="hero photo ph0" data-i="0"></div>
+        <div class="t min">鶏もも肉の照り焼き</div>
+        <div class="meta">主菜 — 20分 — YouTube</div>
+        <div class="lbl"><b>材料</b><div class="pm"><i>－</i>3人分<i>＋</i></div></div>
+        <div class="ing done"><span class="c"></span><span>鶏もも肉</span><span>1と1/2枚</span></div>
+        <div class="ing"><span class="c"></span><span>醤油</span><span>大さじ3</span></div>
+        <div class="ing"><span class="c"></span><span>みりん</span><span>大さじ3</span></div>
+        <div class="ing"><span class="c"></span><span>砂糖</span><span>大さじ1</span></div>
+        <div class="step"><span class="n">1</span><span>皮目を下にして中火で<span class="tm">5分</span>焼く。</span></div>
+      </div><div class="bar"><div class="b">‹</div><div class="p">料理をはじめる</div></div></div></div><figcaption>レシピ</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- A-2 -->
+  <section class="opt">
+    <div class="opt-h"><span class="k">A-2</span><h2>iPhoneアプリ風</h2></div>
+    <p class="d">iPhoneにもともと入っているアプリのような仕上げ。薄いグレーの地に白い角丸のまとまり、差し色はオレンジ。見慣れた形なので迷わず使えます。</p>
+    <div class="row">
+      <figure class="shot"><div class="phone"><div class="scr I"><div class="body">
+        <div class="h1">レシピ</div>
+        <div class="search">⌕ 料理名・材料で探す</div>
+        <div class="seg"><span class="on">すべて</span><span>お気に入り</span><span>ワイン会</span></div>
+        <div class="sh">主菜</div>
+        <div class="grid">
+          <div class="tile"><div class="photo ph0" data-i="0"></div><div class="tx"><b>鶏もも肉の照り焼き</b><small>20分</small></div></div>
+          <div class="tile"><div class="photo ph2" data-i="2"></div><div class="tx"><b>牛すじの赤ワイン煮込み</b><small>2時間</small></div></div>
+        </div>
+        <div class="sh" style="margin-top:14px">前菜</div>
+        <div class="grid">
+          <div class="tile"><div class="photo ph1" data-i="1"></div><div class="tx"><b>生ハムといちじくのマリネ</b><small>10分</small></div></div>
+          <div class="tile"><div class="photo ph3" data-i="3"></div><div class="tx"><b>なめらか焼きプリン</b><small>50分</small></div></div>
+        </div>
+      </div><div class="bar"><div class="b">Aa</div><div class="p">＋ レシピを追加</div></div></div></div><figcaption>一覧</figcaption></figure>
+      <figure class="shot"><div class="phone"><div class="scr I"><div class="body">
+        <div class="hero photo ph0" data-i="0"></div>
+        <div class="sheet">
+          <div class="t">鶏もも肉の照り焼き</div>
+          <div class="meta">主菜 ・ 20分 ・ YouTube</div>
+          <div class="grp">
+            <div class="srow"><span>材料</span><div class="pm"><i>－</i><span>3人分</span><i>＋</i></div></div>
+            <div class="ing done"><span class="c"></span><span>鶏もも肉</span><span>1と1/2枚</span></div>
+            <div class="ing"><span class="c"></span><span>醤油</span><span>大さじ3</span></div>
+            <div class="ing"><span class="c"></span><span>みりん</span><span>大さじ3</span></div>
+          </div>
+          <div class="grp"><div class="step"><span class="n">1</span><span>皮目を下にして中火で<span class="tm">5分</span>焼く。</span></div></div>
+        </div>
+      </div><div class="bar"><div class="b">‹</div><div class="p">料理モード</div></div></div></div><figcaption>レシピ</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- A-3 -->
+  <section class="opt">
+    <div class="opt-h"><span class="k">A-3</span><h2>写真全面</h2></div>
+    <p class="d">写真を画面いっぱいに使い、料理名を写真の上に白い文字でのせる仕上げ。一覧は黒地で写真が映え、レシピ画面は白い紙が下から重なる形。ボタンは画面の下に浮かせています。</p>
+    <div class="row">
+      <figure class="shot"><div class="phone"><div class="scr P"><div class="body">
+        <div class="top"><div class="h1">レシピ帳</div><div class="srch">⌕</div></div>
+        <div class="chips"><span class="on">すべて</span><span>お気に入り</span><span>ワイン会</span><span>主菜</span></div>
+        <div class="card"><div class="photo ph0" data-i="0"></div><span class="tag">YouTube</span><div class="ov"><b>鶏もも肉の照り焼き</b><small>主菜 ・ 20分</small></div></div>
+        <div class="card s"><div class="photo ph1" data-i="1"></div><span class="tag">ワイン会</span><div class="ov"><b>生ハムといちじくのマリネ</b><small>前菜 ・ 10分</small></div></div>
+        <div class="card s"><div class="photo ph2" data-i="2"></div><div class="ov"><b>牛すじの赤ワイン煮込み</b><small>主菜 ・ 2時間</small></div></div>
+      </div><div class="bar"><div class="b">Aa</div><div class="p">＋ レシピを追加</div></div></div></div><figcaption>一覧</figcaption></figure>
+      <figure class="shot"><div class="phone"><div class="scr P light"><div class="body">
+        <div class="hero photo ph0" data-i="0"><div class="ov"><b>鶏もも肉の照り焼き</b><small>主菜 ・ 20分 ・ YouTube</small></div></div>
+        <div class="panel">
+          <div class="srow"><b>材料</b><div class="pm"><i>－</i><span>3人分</span><i>＋</i></div></div>
+          <div class="ing done"><span class="c"></span><span>鶏もも肉</span><span>1と1/2枚</span></div>
+          <div class="ing"><span class="c"></span><span>醤油</span><span>大さじ3</span></div>
+          <div class="ing"><span class="c"></span><span>みりん</span><span>大さじ3</span></div>
+          <div class="step"><span class="n">1</span><span>皮目を下にして中火で<span class="tm">5分</span>焼く。</span></div>
+        </div>
+      </div><div class="bar"><div class="b">‹</div><div class="p">料理モード</div></div></div></div><figcaption>レシピ</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="ask">
+    <h2>選んだら教えてください</h2>
+    <p>「A-1がいい」でも「A-3の一覧とA-1のレシピ画面」のような組み合わせでも大丈夫です。どれもまだ違う場合は、「ここが嫌」を1つだけ教えてもらえると、そこから直せます（例：文字が細い、色が地味、写真が小さい など）。</p>
+  </section>
+</div>
+
+<script>
+(() => {
+  const a4 = document.getElementById('a4');
+  a4.querySelectorAll('[data-f]').forEach(b => b.addEventListener('click', () => {
+    a4.dataset.font = b.dataset.f;
+    a4.querySelectorAll('[data-f]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  }));
+  const pick = document.getElementById('pick');
+  const msg = document.getElementById('pickMsg');
+  pick.addEventListener('change', () => {
+    const files = Array.from(pick.files || []).slice(0, 4);
+    if (!files.length) return;
+    Promise.all(files.map(f => new Promise(res => {
+      const fr = new FileReader();
+      fr.onload = () => res(fr.result);
+      fr.onerror = () => res(null);
+      fr.readAsDataURL(f);
+    }))).then(urls => {
+      urls = urls.filter(Boolean);
+      if (!urls.length){ msg.textContent = '写真を読み込めませんでした。別の写真で試してください。'; return; }
+      document.querySelectorAll('.photo[data-i]').forEach(el => {
+        const u = urls[(+el.dataset.i) % urls.length];
+        el.style.background = `url("${u}") center / cover no-repeat`;
+        el.classList.add('has-img');
+      });
+      msg.textContent = `${urls.length}枚の写真を当てはめました。`;
+    });
+  });
+})();
+</script>
