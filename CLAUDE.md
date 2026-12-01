@@ -29,16 +29,23 @@
 - [x] 見本（`mockup/recipe-mockup.html`）で見た目と操作感を確認 → 2026-12-01「いったんこれで進める」でOK
 - [x] 本番の作り方：アプリ本体はGitHub Pages（eink0212/recipe、公開）、データはGAS（clasp）＋スプレッドシート＋ドライブ
 - [x] 本番のプログラム作成（app/・gas/）。取り込みはデリッシュ・クックパッド・クラシル・YouTube説明文で動作確認済み
-- [ ] GASプロジェクト作成・公開（clasp）、GitHubリポジトリ作成・Pages公開 ← 今ここ（ユーザーの了承待ち）
-- [ ] iPhoneでつなぐ手順書（HTML）を渡す → 実機確認
+- [x] 2026-12-01 GAS「レシピ帳」作成・ウェブアプリ公開（@1）、GitHub eink0212/recipe 作成・Pages公開
+- [x] クックパッド取り込み改善（共有画像→料理写真、手順内の改行、コツ・ポイント、☆印、「ごく少量」）
+- [ ] 手順書 `docs/setup-guide.html`（非公開・artifact LBnUG1sHsmaSFoK8tnyVWj）でユーザーが許可→iPhone接続→実機確認 ← 今ここ
+- [ ] iOSのバージョン確認（18.4未満だとホーム画面アプリで画面つけっぱなし不可）
 - [ ] パプリカ・レピッタからの引っ越し（約30件）
 
 ## 作り（本番）
 
-- `app/` … iPhoneのホーム画面アプリ（index.html・style.css・app.js・sw.js）。GitHub Actionsで Pages に公開
+- `app/` … iPhoneのホーム画面アプリ（index.html・style.css・app.js・sw.js）。https://eink0212.github.io/recipe/
+  - 公開は gh-pages ブランチ方式（ghのログインにworkflow権限がなくActionsは使えない）：
+    `git push` のあと `git subtree push --prefix app origin gh-pages`
   - 変更したら `sw.js` の VERSION を上げる（上げないと携帯に古い画面が残る）
   - データは携帯の中（IndexedDB）に控え、変更は「送信待ち」に積んで順にGASへ送る
 - `gas/` … GAS（Code.js：保存・写真・接続QR、Import.js：URL取り込み、Setup.html：接続ページ）
+  - 更新：`cd gas` → `clasp push -f` → `clasp update-deployment <デプロイID>`（URLを変えない）。
+    デプロイIDは `clasp list-deployments` の @HEAD 以外。GASのURL・IDは公開リポジトリに書かない
+  - `clasp create` は appsscript.json を上書きするので注意（作成時に戻した）
   - 合言葉（KEY）はスクリプトプロパティ。接続コード＝GASのURL＋合言葉（base64）
   - シートは全列「書式なしテキスト」。材料は1行1つ「名前｜分量」、作り方は1行1手順。削除は「削除」シートへ移す
 - `tools/make-icons.js` … アイコン生成

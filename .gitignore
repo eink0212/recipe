@@ -3,3 +3,5 @@
 .clasprc.json
 # 退避場所
 削除フォルダ/
+# 手順書（GoogleのURL入り）は公開しない
+docs/setup-guide.html
