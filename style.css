@@ -1,5 +1,6 @@
 /* レシピ帳 — デザインA-4（ゴシック1種類・深い赤の差し色）
-   画面の作り：幅560pxまでの1列。押すボタンはすべて下の帯にまとめ、上の角はYouTubeの小窓用に空けておく。 */
+   画面の作り：幅560pxまでの1列。押すボタンは下の帯にまとめ、上の角はYouTubeの小窓用に空けておく
+   （写真の左上の「戻る」は、小窓で隠れても下の「一覧」で戻れる）。 */
 :root{
   --bg:#F4F2EE; --surface:#FFFFFF; --fill:#E9E6E0; --ink:#171717; --sub:#55514B; --muted:#8A857D;
   --line:#EFECE7; --line-strong:#D9D5CE;
@@ -67,6 +68,7 @@ h1,h2,h3{margin:0;text-wrap:balance}
 
 /* ---------- detail ---------- */
 .hero{position:relative;height:min(68vw,320px);margin:calc(-14px - var(--top)) calc(-1 * var(--gutter-r)) 0 calc(-1 * var(--gutter-l))}
+.hero-back{position:absolute;left:var(--gutter-l);top:calc(var(--top) + 12px);width:44px;height:44px;border-radius:50%;border:0;padding:0;background:rgba(255,255,255,.92);color:#171717;display:grid;place-items:center;font-size:18px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
 .sheet{position:relative;margin:-22px calc(-1 * var(--gutter-r)) 0 calc(-1 * var(--gutter-l));padding:18px var(--gutter-r) 0 var(--gutter-l);background:var(--bg);border-radius:22px 22px 0 0;display:grid;gap:12px}
 .d-head{display:flex;align-items:flex-start;gap:8px}
 .d-head h1{flex:1;min-width:0;font-size:1.45rem;font-weight:800;line-height:1.35}
@@ -175,10 +177,13 @@ textarea{line-height:1.6;resize:vertical}
 .btn.primary{background:var(--ink);color:var(--on-ink);letter-spacing:.04em}
 .btn.grow{flex:1;min-width:0;padding:0 12px}
 .btn.sq{width:52px;padding:0;flex:none}
+.btn[data-cook]{font-size:15px;letter-spacing:0;padding:0 8px}
+.btn.home{width:56px;flex-direction:column;gap:0;font-size:17px;line-height:1.1}
+.btn.home span{font-size:12px;line-height:1.2}
 .btn:disabled{opacity:.4}
 .aa{font-size:1.05rem;font-weight:800}
 .stepper{display:flex;align-items:center;background:var(--fill);border-radius:999px;flex:none}
-.stepper button{width:44px;height:52px;border:0;background:transparent;color:var(--accent);display:grid;place-items:center}
+.stepper button{width:40px;height:52px;border:0;background:transparent;color:var(--accent);display:grid;place-items:center}
 .stepper output{min-width:4.2em;text-align:center;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.15}
 .stepper output small{display:block;font-size:.66rem;color:var(--muted);font-weight:600}
 

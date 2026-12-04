@@ -519,7 +519,7 @@ function viewDetail(r){
       : `<div class="grp src"><a class="src-btn" href="${esc(src.url)}" target="_blank" rel="noopener">${ic.ext}${esc(src.label || '元のページ')}で開く</a></div>`)
     : '';
   return `
-  <div class="hero">${photoBox(r)}</div>
+  <div class="hero">${photoBox(r)}<button class="hero-back" data-back aria-label="一覧へ戻る">${ic.back}</button></div>
   <div class="sheet">
     <div class="d-head">
       <h1>${esc(r.title)}</h1>
@@ -546,7 +546,7 @@ function viewDetail(r){
 }
 function barDetail(r){
   const cur = curServ(r), base = r.servings || 2;
-  return `<button class="btn sq" data-back aria-label="一覧へ戻る">${ic.back}</button>
+  return `<button class="btn sq home" data-back aria-label="一覧へ戻る">${ic.back}<span>一覧</span></button>
     <div class="stepper"><button data-serv="-1" aria-label="人数を減らす">${ic.minus}</button><output>${cur}人分${cur !== base ? `<small>元${base}人</small>` : ''}</output><button data-serv="1" aria-label="人数を増やす">${ic.plus}</button></div>
     <button class="btn primary grow" data-cook${(r.steps || []).length ? '' : ' disabled'}>料理をはじめる</button>`;
 }
@@ -849,8 +849,24 @@ const closePanel = () => { $('#sheet').innerHTML = ''; };
 /* =========================================================
  * 描画
  * ========================================================= */
+// 一覧から開いた画面では、iPhoneの「左端から右へなぞって戻る」を使えるように履歴を1つ積んでおく。
+// 積んだ分は使い回す（ボタンで戻ったときに history.back() を呼ぶと、すぐ次を開いたとき順番が入れ違うため）。
+const isSub = v => v === 'detail' || v === 'cook' || v === 'add';
+let lastView = '', listY = 0, histArmed = false;
+function armHistory(){ if (!histArmed){ history.pushState({ sub: 1 }, ''); histArmed = true; } }
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+window.addEventListener('popstate', () => {
+  if (!histArmed) return;
+  histArmed = false;
+  if (state.view === 'detail') go('list');
+  // 入力中・料理中は、うっかりなぞっても画面を変えない
+  else if (state.view === 'add'){ armHistory(); toast('「やめる」か「保存する」を押してください'); }
+  else if (state.view === 'cook'){ armHistory(); toast('レシピに戻るときは「終了」を押してください'); }
+});
 function render(keepScroll){
   const y = window.scrollY;
+  if (lastView === 'list' && state.view !== 'list') listY = y;
+  if (isSub(state.view)) armHistory();
   const app = $('#app'), bar = $('#bar');
   const r = state.id ? byId(state.id) : null;
   const setBar = html => { bar.innerHTML = html ? `<div class="bar-in">${html}</div>` : ''; };
@@ -868,7 +884,9 @@ function render(keepScroll){
     } else setSteps([]);
   }
   else { state.view = 'list'; app.innerHTML = viewList(); setBar(barList()); }
-  window.scrollTo(0, keepScroll ? y : 0);
+  // 一覧に戻ったときは、さっき見ていた所に戻す
+  window.scrollTo(0, keepScroll ? y : state.view === 'list' && lastView !== 'list' ? listY : 0);
+  lastView = state.view;
   hydratePhotos(app);
   updSyncUI();
   wantWake(state.view === 'detail' || state.view === 'cook');
