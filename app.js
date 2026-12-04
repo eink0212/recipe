@@ -97,7 +97,7 @@ const DB = (() => {
  * 状態
  * ========================================================= */
 let config = loadJSON('recipe-config');               // {u: GoogleのURL, k: 合言葉}
-const prefs = Object.assign({ font: 16, gram: false }, loadJSON('recipe-prefs') || {});
+const prefs = Object.assign({ font: 16, gram: false, list: 'photo' }, loadJSON('recipe-prefs') || {});
 let recipes = [];
 let queue = [];
 let sheetUrl = '';
@@ -458,6 +458,17 @@ function tileHTML({r, hit}, showCat){
       ${hit ? `<small class="hit">材料：${esc(hit)}</small>` : ''}</div>
   </button>`;
 }
+// 文字だけの一覧の1行
+function rowHTML({r, hit}, showCat){
+  const sub = [showCat ? esc(r.cat) : '', esc(r.time || ''), r.wine ? '<em>ワイン会</em>' : ''].filter(Boolean).join(' ・ ');
+  return `<button class="row" data-open="${esc(r.id)}">
+    <span class="tx"><b>${esc(r.title)}</b>${hit ? `<small class="hit">材料：${esc(hit)}</small>` : ''}</span>
+    ${sub ? `<small class="row-sub">${sub}</small>` : ''}${r.fav ? '<span class="row-fav" role="img" aria-label="お気に入り">★</span>' : ''}
+  </button>`;
+}
+const groupHTML = (items, showCat) => prefs.list === 'text'
+  ? `<div class="grp rows">${items.map(x => rowHTML(x, showCat)).join('')}</div>`
+  : `<div class="grid">${items.map(x => tileHTML(x, showCat)).join('')}</div>`;
 function listItemsHTML(){
   if (!recipes.length){
     return sync.state === 'loading'
@@ -469,14 +480,15 @@ function listItemsHTML(){
   if (state.filter === 'all' && !state.q.trim()){
     return CATS.map(c => {
       const g = items.filter(x => (CATS.includes(x.r.cat) ? x.r.cat : 'その他') === c);
-      return g.length ? `<h2 class="cat-h">${esc(c)}</h2><div class="grid">${g.map(x => tileHTML(x, false)).join('')}</div>` : '';
+      return g.length ? `<h2 class="cat-h">${esc(c)}</h2>${groupHTML(g, false)}` : '';
     }).join('');
   }
-  return `<div class="grid" style="margin-top:8px">${items.map(x => tileHTML(x, true)).join('')}</div>`;
+  return `<div style="margin-top:8px">${groupHTML(items, true)}</div>`;
 }
 function viewList(){
   return `
-  <header class="top"><div><p class="eyebrow">EIN'S KITCHEN</p><h1>レシピ帳</h1></div><span class="count" id="syncLine"></span></header>
+  <header class="top"><div><p class="eyebrow">EIN'S KITCHEN</p><h1>レシピ帳</h1></div><div class="top-r"><span class="count" id="syncLine"></span>
+    <div class="lsw" role="group" aria-label="一覧の見せ方">${[['photo','写真'],['text','文字']].map(([k, l]) => `<button data-listmode="${k}" aria-pressed="${prefs.list === k}">${l}</button>`).join('')}</div></div></header>
   <label class="search">${ic.search}<input id="q" type="search" placeholder="料理名・材料で探す（例：鶏もも）" value="${esc(state.q)}" aria-label="レシピを探す" autocomplete="off"></label>
   <div class="chips" id="chips">${chipsHTML()}</div>
   <div id="list">${listItemsHTML()}</div>`;
@@ -884,11 +896,11 @@ function render(keepScroll){
     } else setSteps([]);
   }
   else { state.view = 'list'; app.innerHTML = viewList(); setBar(barList()); }
+  updSyncUI(); // 件数の行で見出しの高さが変わるので、位置を戻す前に入れる
   // 一覧に戻ったときは、さっき見ていた所に戻す
   window.scrollTo(0, keepScroll ? y : state.view === 'list' && lastView !== 'list' ? listY : 0);
   lastView = state.view;
   hydratePhotos(app);
-  updSyncUI();
   wantWake(state.view === 'detail' || state.view === 'cook');
 }
 function go(view, id){ state.view = view; if (id !== undefined) state.id = id; render(); }
@@ -1070,6 +1082,7 @@ document.addEventListener('click', async e => {
     try { await navigator.clipboard.writeText(code); showMsg('コピーしました。次に、共有ボタンから「ホーム画面に追加」を押してください。'); }
     catch (err) { showMsg('コピーできませんでした。もう一度押してください。'); }
   }
+  else if ('listmode' in d){ prefs.list = d.listmode; savePrefs(); render(true); }
   else if ('settings' in d){ openPanel(); }
   else if (d.font){ prefs.font = +d.font; savePrefs(); applyFont(); openPanel(); }
   else if ('syncnow' in d){ t.disabled = true; await pull(true); await flush(); t.disabled = false; toast(sync.state === 'ok' ? '同期しました' : syncText() || '同期できませんでした'); }
