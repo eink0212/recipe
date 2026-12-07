@@ -122,9 +122,9 @@ function flattenSteps_(ins) {
 function parseRecipePage_(html, url) {
   const draft = { title: '', servings: 0, time: '', ingredients: [], steps: [], image: '', category: '', rawText: '', site: siteName_(url), url: url };
   const re = /<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
-  let m, recipe = null;
+  let m, recipe = null, groups = null;
   while ((m = re.exec(html)) && !recipe) {
-    try { recipe = findRecipeNode_(JSON.parse(m[1].trim())); } catch (err) { /* 壊れたブロックは飛ばす */ }
+    try { const j = JSON.parse(m[1].trim()); recipe = findRecipeNode_(j); if (recipe) groups = findIngredientGroups_(j); } catch (err) { /* 壊れたブロックは飛ばす */ }
   }
   if (recipe) {
     draft.title = decodeEntities_(recipe.name);
@@ -132,6 +132,7 @@ function parseRecipePage_(html, url) {
     draft.servings = servingsFrom_(y);
     draft.time = isoDuration_(recipe.totalTime) || isoDuration_(recipe.cookTime) || '';
     draft.ingredients = (recipe.recipeIngredient || recipe.ingredients || []).map(decodeEntities_).filter(Boolean);
+    if (groups) draft.ingredients = addGroupHeads_(draft.ingredients, groups);
     draft.steps = flattenSteps_(recipe.recipeInstructions);
     // 「コツ・ポイント」（クックパッド等）は最後の手順として残す
     const tip = [].concat(recipe.howToTip || []).map(t => typeof t === 'string' ? t : (t && (t.text || t.name)) || '')
@@ -142,6 +143,10 @@ function parseRecipePage_(html, url) {
   }
   if (!draft.title) draft.title = metaContent_(html, 'og:title') || decodeEntities_((html.match(/<title>([\s\S]*?)<\/title>/i) || [])[1] || '');
   if (!draft.image) draft.image = metaContent_(html, 'og:image');
+  // クックパッドは「【A】」「下味」などの見出しが一覧データに入っていないので、画面の材料表から読み直す
+  if (/cookpad\./i.test(url)) { const ci = cookpadIngredients_(html); if (ci.length) draft.ingredients = ci; }
+  // クラシルは「(A)しょうゆ」の(A)が一覧データから抜けているので、ページ内のデータから読み直す
+  if (/kurashiru\./i.test(url)) { const ki = kurashiruIngredients_(html); if (ki.length >= draft.ingredients.length) draft.ingredients = ki; }
   // クックパッドの共有用画像（ロゴと料理名入り）は使わず、ページ内の料理写真に差し替える
   if (/og-image\.cookpad\.com/.test(draft.image)) draft.image = cookpadPhoto_(html) || draft.image;
   if (!draft.ingredients.length && !draft.steps.length) draft.rawText = metaContent_(html, 'og:description') || metaContent_(html, 'description');
@@ -165,6 +170,65 @@ function cookpadPhoto_(html) {
     if (m[1] === id && +m[2] > bw) { bw = +m[2]; best = m[0]; }
   }
   return best;
+}
+
+// デリッシュキッチン等：材料のまとまり（「☆焦がしねぎだれ」など）が別の一覧で付いていることがある
+function findIngredientGroups_(node) {
+  if (!node || typeof node !== 'object') return null;
+  if (Array.isArray(node)) { for (const n of node) { const r = findIngredientGroups_(n); if (r) return r; } return null; }
+  if (node['@graph']) return findIngredientGroups_(node['@graph']);
+  const list = node.itemListElement;
+  if (node['@type'] === 'ItemList' && Array.isArray(list) && list.length && list.every(g => g && g.name && Array.isArray(g.itemListElement))) {
+    return list.map(g => ({ name: decodeEntities_(g.name), items: g.itemListElement.map(x => decodeEntities_(typeof x === 'string' ? x : (x && (x.name || x.text)) || '')) }));
+  }
+  return null;
+}
+// まとまりの材料が並んでいる所の前に、見出しの行「【名前】」を入れる
+function addGroupHeads_(ings, groups) {
+  const out = ings.slice();
+  let from = 0;
+  groups.forEach(g => {
+    if (!g.items.length || !g.name || g.name === '材料') return;
+    for (let i = from; i + g.items.length <= out.length; i++) {
+      if (g.items.every((x, k) => out[i + k] === x)) {
+        out.splice(i, 0, '【' + g.name.replace(/^【|】$/g, '') + '】');
+        from = i + 1 + g.items.length;
+        return;
+      }
+    }
+  });
+  return out;
+}
+
+function kurashiruIngredients_(html) {
+  const s = html.replace(/\\"/g, '"');
+  const re = /"id":(\d+),"type":"ingredients"[^{}]*?"name":"([^"]*)"[^{}]*?"quantity-amount":"([^"]*)"/g;
+  const u = t => t.replace(/\\u([0-9a-f]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)));
+  const out = [], seen = {};
+  let m;
+  while ((m = re.exec(s))) {
+    if (seen[m[1]]) break; // 同じ一覧がページ内に何度も出てくるので、最初の1回分だけ
+    seen[m[1]] = 1;
+    const name = u(m[2]).trim(), amt = u(m[3]).trim();
+    if (name) out.push(amt ? name + '｜' + amt : name);
+  }
+  return out;
+}
+
+// クックパッドの材料表 →「名前｜分量」の行と、見出しの行「【下味】」
+function cookpadIngredients_(html) {
+  const re = /<li id="ingredient_\d+"[^>]*class="([^"]*)"[^>]*>([\s\S]*?)<\/li>/g;
+  const out = [];
+  let m;
+  while ((m = re.exec(html))) {
+    const name = decodeEntities_((m[2].match(/<span[^>]*>([\s\S]*?)<\/span>/) || [])[1] || '').replace(/\s+/g, ' ').trim();
+    const amt = decodeEntities_((m[2].match(/<bdi[^>]*>([\s\S]*?)<\/bdi>/) || [])[1] || '').replace(/\s+/g, ' ').trim();
+    if (/(^|\s)headline(\s|$)/.test(m[1])) {
+      const h = name.replace(/^【|】$/g, '').replace(/[↓：:]+$/, '').trim();
+      if (h && h !== '材料') out.push('【' + h + '】');
+    } else if (name) out.push(amt ? name + '｜' + amt : name);
+  }
+  return out;
 }
 
 function siteName_(url) {

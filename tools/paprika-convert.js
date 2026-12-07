@@ -12,7 +12,7 @@ const { parseRecipePage_, servingsFrom_ } = require('../gas/Import.js');
 const appSrc = fs.readFileSync(path.join(__dirname, '..', 'app', 'app.js'), 'utf8');
 const pick = (from, to) => appSrc.slice(appSrc.indexOf(from), appSrc.indexOf(to));
 const { splitIng, guessCat } = new Function(
-  pick('const toHalf', 'const gcd') + pick('function splitIng', 'function cleanTitle') + pick('function guessCat', 'function parseText') +
+  pick('const toHalf', 'const gcd') + pick('// 分量の書き方をそろえる', 'function cleanTitle') + pick('function guessCat', 'function parseText') +
   'return { splitIng, guessCat };')();
 
 const args = process.argv.slice(2);

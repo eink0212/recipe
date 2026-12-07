@@ -170,14 +170,45 @@ function convText(name, amt){
 /* =========================================================
  * 文章の振り分け（Instagram・YouTubeの説明文、写真からコピーした文章）
  * ========================================================= */
+// 分量の書き方をそろえる：「大 2」「おおさじ2」→「大さじ2」、「大さじ：１．５」→「大さじ1.5」、
+// 「大さじ1 1/2」→「大さじ1と1/2」。「小1個」「大1枚」のように大きさを表す大・小はそのまま
+function tidySpoons(s){
+  s = toHalf(s).replace(/．/g, '.')
+    .replace(/おおさじ|大匙|大スプーン|tbsp\.?/gi, '大さじ').replace(/こさじ|小匙|小スプーン|ティースプーン|tsp\.?/gi, '小さじ')
+    .replace(/(大さじ|小さじ)\s*[:：]?\s*半分?(?!\d)/g, '$11/2');
+  s = s.replace(/(大|小)(さじ)?[ 　]*[:：]?[ 　]*(?=\d)/g, (m, k, sj, off, str) => {
+    if (sj) return k + 'さじ';
+    if (/[ぁ-んァ-ヶー一-龠々a-zA-Zａ-ｚＡ-Ｚ]/.test(str[off - 1] || '')) return m;
+    const rest = str.slice(off + m.length), n = rest.match(/^\d+(?:\.\d+)?(?:\s*と?\s*\d+\/\d+)?/)[0];
+    return /^\s*[個本枚株玉尾切片房束袋缶丁合粒]/.test(rest.slice(n.length)) ? m : k + 'さじ';
+  });
+  return s.replace(/(さじ|カップ)(\d+)[ 　]+(\d+\/\d+)/g, '$1$2と$3');
+}
+function normAmt(a){
+  return tidySpoons(String(a || '')).replace(/[Ａ-Ｚａ-ｚ（）～]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    .replace(/㏄|cc/gi, 'cc').replace(/ml/gi, 'ml').replace(/[ 　]+/g, ' ').trim();
+}
+// 材料の見出し（「【A】」「【下味】」）かどうか
+const isIngHead = x => !x.amt && /^【[^】]+】$/.test(x.name);
 function splitIng(line){
   // ☆★◎ は「☆の材料を合わせる」のような目印なので残す
-  let s = toHalf(line).replace(/^[\s・●○◯\-*•▪◆◇■□※>＞]+/, '').trim();
-  s = s.replace(/^[(（]?[A-DＡ-Ｄ][)）]?\s+/, '');
+  let s = tidySpoons(line).replace(/^[\s・●○◯\-*•▪◆◇■□※>＞]+/, '').trim();
+  if (!s) return null;
+  // 見出しだけの行：「A」「(A)」「＜合わせ調味料＞」→「【A】」
+  let m = s.match(/^[【\[［〈<＜(（]\s*([^】\]］〉>＞)）\d]{1,15}?)\s*[】\]］〉>＞)）]$/) || s.match(/^([A-DＡ-Ｄ])$/);
+  if (m) return {name:`【${m[1].trim()}】`, amt:''};
+  // 頭の目印：「A 醤油」「(A)醤油」「【A】醤油」→「【A】醤油」
+  let mark = '';
+  m = s.match(/^[【\[［(（<＜]\s*([A-DＡ-Ｄ])\s*[】\]］)）>＞]\s*/) || s.match(/^([A-DＡ-Ｄ])[\s:：]+(?=\S)/);
+  if (m){ mark = `【${m[1]}】`; s = s.slice(m[0].length); }
+  const x = splitRest(s);
+  return x && {name: mark + x.name, amt: normAmt(x.amt)};
+}
+function splitRest(s){
   if (!s) return null;
   let m = s.match(/^(.+?)\s*(?:…+|\.{2,}|・{2,}|:|：|\t|\s{2,}|　|｜)\s*(.+)$/);
   if (m) return {name:m[1].trim(), amt:m[2].trim()};
-  m = s.match(/^(.+?)\s*((?:大さじ|小さじ|カップ|約)\s*\d.*|\d.*|(?:ごく)?少[々量].*|適量.*|適宜.*|ひとつまみ.*|お好み.*|ひとかけ.*)$/);
+  m = s.match(/^(.+?)\s*((?:大さじ|小さじ|カップ|約|各)\s*\d.*|(?:大|中|小)\s*\d.*|\d.*|(?:ごく)?少[々量].*|適量.*|適宜.*|ひとつまみ.*|お好み.*|ひとかけ.*)$/);
   if (m && m[1].trim()) return {name:m[1].trim(), amt:m[2].trim()};
   return {name:s, amt:''};
 }
@@ -505,7 +536,8 @@ function ingHTML(r, idPrefix){
   if (!r.ing || !r.ing.length) return `<p class="ing-empty">材料が入っていません。右上の編集から足せます。</p>`;
   const base = r.servings || 2, cur = curServ(r), f = cur / base, ck = checks(r);
   return r.ing.map((x, i) => {
-    const amt = scaleAmount(x.amt, f);
+    if (isIngHead(x)) return `<p class="ing-h">${esc(x.name)}</p>`;
+    const amt = scaleAmount(normAmt(x.amt), f);
     const conv = prefs.gram ? convText(x.name, amt) : '';
     return `<label class="ing${ck[i] ? ' on' : ''}" for="${idPrefix}-${i}">
       <input type="checkbox" id="${idPrefix}-${i}" data-ck="${i}"${ck[i] ? ' checked' : ''}><span class="box"></span>
