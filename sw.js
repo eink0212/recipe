@@ -1,6 +1,6 @@
 // アプリの画面ファイルを携帯の中に持っておく（開いたらすぐ表示・電波がなくても開ける）。
 // 新しい版を出したら VERSION を上げる。
-const VERSION = 'recipe-v4';
+const VERSION = 'recipe-v5';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
